@@ -1,5 +1,6 @@
 import time
 import math
+import msvcrt
 import cflib.crtp
 from cflib.crazyflie import Crazyflie
 from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
@@ -42,10 +43,10 @@ def takeoff(hlc1, hlc2, hlc3, hlc4):
 
 
 def landing(hlc1, hlc2, hlc3, hlc4):
-        hlc1.land(0.5, 2.0)
-        hlc2.land(0.5, 2.0)
-        hlc3.land(0.5, 2.0)
-        hlc4.land(0.5, 2.0)
+        hlc1.land(0, 2.0)
+        hlc2.land(0, 2.0)
+        hlc3.land(0, 2.0)
+        hlc4.land(0, 2.0)
 
         time.sleep(2.5)  
         hlc1.stop()
@@ -54,7 +55,8 @@ def landing(hlc1, hlc2, hlc3, hlc4):
         hlc4.stop()
 
 def zigzag_circle(hlc1, hlc2, hlc3, hlc4):
-      sec = 1
+      sec = 1.0
+      angle = math.pi/4
       
       start_pt1 = (0.5, 0, 1)
       start_pt2 = (0, 0.5, 1)
@@ -66,7 +68,10 @@ def zigzag_circle(hlc1, hlc2, hlc3, hlc4):
       hlc3.go_to(*start_pt3, 0, sec)
       hlc4.go_to(*start_pt4, 0, sec)
 
-      for i in range (8):
+      time.sleep(sec)
+
+      while True:
+        for i in range (8):
                 if i % 2 == 0:
                         z1 = 1
                         z2 = 1.5
@@ -92,6 +97,12 @@ def zigzag_circle(hlc1, hlc2, hlc3, hlc4):
                 hlc3.go_to(x3, y3, z1, 0, sec)
                 hlc4.go_to(x4, y4, z2, 0, sec)
 
+                time.sleep(sec)
+
+                if msvcrt.kbhit() and msvcrt.getwch().lower() == "q":
+                        return
+
+
                       
       
 # 4. MAIN PROGRAM
@@ -104,7 +115,7 @@ def main():
 
     with SyncCrazyflie(URI1, cf=Crazyflie(rw_cache='./cache')) as scf1, \
          SyncCrazyflie(URI2, cf=Crazyflie(rw_cache='./cache')) as scf2, \
-         SyncCrazyflie(URI3, cf=Crazyflie(rw_cache='./cache')) as scf3: \
+         SyncCrazyflie(URI3, cf=Crazyflie(rw_cache='./cache')) as scf3, \
          SyncCrazyflie(URI4, cf=Crazyflie(rw_cache='./cache')) as scf4:
 
         # Initialize each drone separately.
@@ -127,8 +138,6 @@ def main():
         try:
            zigzag_circle(hlc1, hlc2, hlc3, hlc4)
            
-           if cv2.waitKey(1) & 0xFF == ord('q'):
-                break
              
         finally:
               landing(hlc1, hlc2, hlc3, hlc4)
